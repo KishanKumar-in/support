@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://pay-api.130-210-42-252.sslip.io; base-uri 'self'; form-action 'self'; object-src 'none';" />
+    <title>Payment Status — Coffee for Kishan</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./vendor/font.css" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-outcome="success">
+    <main class="wrap outcome-main">
+      <div class="outcome-card">
+        <h1 id="outcomeHeading">Checking payment status…</h1>
+        <p id="outcomeLead">Status is always read from the backend database, never from browser redirect parameters alone.</p>
+        <div class="outcome-details" id="outcomeDetails" hidden></div>
+        <div class="status-msg" id="outcomeStatusMsg" hidden role="status" aria-live="polite"></div>
+        <div class="outcome-actions">
+          <a class="btn btn-primary" href="./">Back to support page</a>
+          <a class="btn btn-secondary" href="https://kishankumar-in.github.io/">View portfolio</a>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="./outcome.js"></script>
+  </body>
+</html>
