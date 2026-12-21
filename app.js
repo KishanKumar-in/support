@@ -388,7 +388,31 @@ function wireTabs() {
   }
 }
 
+function resetScrollOnRefresh() {
+  if ("scrollRestoration" in history) {
+    history.scrollRestoration = "manual";
+  }
+  const navEntry = typeof performance.getEntriesByType === "function"
+    ? performance.getEntriesByType("navigation")[0]
+    : null;
+  const isReload = navEntry && navEntry.type === "reload";
+  const shouldScrollTop = isReload || !window.location.hash;
+  if (!shouldScrollTop) return;
+
+  if (isReload && window.location.hash) {
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+  const jumpTop = () => window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  jumpTop();
+  requestAnimationFrame(jumpTop);
+  window.addEventListener("load", jumpTop, { once: true });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted || isReload) jumpTop();
+  });
+}
+
 function init() {
+  resetScrollOnRefresh();
   wireTabs();
   renderOptionalRails();
   setAmount(SUPPORT_CONFIG.unitPriceInr, 1, true);
