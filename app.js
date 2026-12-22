@@ -41,7 +41,6 @@ const els = {
   openPopupAgainBtn: document.getElementById("openPopupAgainBtn"),
   checkoutModal: document.getElementById("checkoutModal"),
   checkoutIframe: document.getElementById("checkoutIframe"),
-  openCheckoutTabLink: document.getElementById("openCheckoutTabLink"),
   closeCheckoutModalBtn: document.getElementById("closeCheckoutModalBtn"),
   checkoutStatus: document.getElementById("checkoutStatus"),
   qrImg: document.getElementById("qrImg"),
@@ -120,7 +119,6 @@ function openCheckoutModal(rawUrl) {
     showStatus("Invalid checkout URL returned by gateway.", "error");
     return;
   }
-  els.openCheckoutTabLink.href = safeUrl;
   els.checkoutIframe.src = safeUrl;
   els.checkoutModal.hidden = false;
   els.closeCheckoutModalBtn.focus();
