@@ -38,6 +38,11 @@ const els = {
   utrFeedback: document.getElementById("utrFeedback"),
   sessionOrderLabel: document.getElementById("sessionOrderLabel"),
   newPaymentBtn: document.getElementById("newPaymentBtn"),
+  openPopupAgainBtn: document.getElementById("openPopupAgainBtn"),
+  checkoutModal: document.getElementById("checkoutModal"),
+  checkoutIframe: document.getElementById("checkoutIframe"),
+  openCheckoutTabLink: document.getElementById("openCheckoutTabLink"),
+  closeCheckoutModalBtn: document.getElementById("closeCheckoutModalBtn"),
   checkoutStatus: document.getElementById("checkoutStatus"),
   qrImg: document.getElementById("qrImg"),
   qrCaption: document.getElementById("qrCaption"),
@@ -99,6 +104,33 @@ function updateAppLinks(prefix, amount) {
   }
 }
 
+function sanitizeCheckoutUrl(raw) {
+  try {
+    const u = new URL(String(raw));
+    if (u.protocol === "https:" && u.origin === "https://pay.130-210-42-252.sslip.io") {
+      return u.href;
+    }
+  } catch {}
+  return null;
+}
+
+function openCheckoutModal(rawUrl) {
+  const safeUrl = sanitizeCheckoutUrl(rawUrl);
+  if (!safeUrl) {
+    showStatus("Invalid checkout URL returned by gateway.", "error");
+    return;
+  }
+  els.openCheckoutTabLink.href = safeUrl;
+  els.checkoutIframe.src = safeUrl;
+  els.checkoutModal.hidden = false;
+  els.closeCheckoutModalBtn.focus();
+}
+
+function closeCheckoutModal() {
+  els.checkoutModal.hidden = true;
+  els.checkoutIframe.src = "about:blank";
+}
+
 function updateDynamicLinks(immediateQr = false) {
   const amt = state.amount;
   const amtDisplay = formatDisplay(amt);
@@ -108,7 +140,7 @@ function updateDynamicLinks(immediateQr = false) {
   updateAppLinks("preview", amt);
   els.qrCaption.textContent = `Scan ₹${amtDisplay} with any UPI app`;
   els.qrImg.alt = `Dynamic UPI QR code for ₹${amtDisplay}`;
-  els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via UPI (No OTP)`;
+  els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via UPI`;
 
   const applyQr = () => {
     els.qrImg.src = `${base}/qr?amount=${encodeURIComponent(amtParam)}`;
@@ -210,6 +242,7 @@ async function pollSessionStatus(paymentId) {
       const data = await res.json();
       const amtLabel = formatDisplay(Number(data.amount));
       if (data.status === "RECONCILED" && data.settlementState === "RECONCILED") {
+        closeCheckoutModal();
         setBanner(
           "detected",
           `Thank you! Payment verified — ₹${amtLabel}`,
@@ -221,6 +254,7 @@ async function pollSessionStatus(paymentId) {
         return;
       }
       if (data.status === "OBSERVED_SUCCESS") {
+        closeCheckoutModal();
         setBanner(
           "detected",
           `Payment received — ₹${amtLabel}!`,
@@ -252,6 +286,7 @@ async function pollSessionStatus(paymentId) {
 
 function resetCheckoutView() {
   if (state.pollTimer) clearTimeout(state.pollTimer);
+  closeCheckoutModal();
   state.activeSession = null;
   els.liveCheckoutBox.hidden = true;
   els.liveQrLayout.hidden = false;
@@ -275,7 +310,7 @@ async function startCheckoutSession() {
   const amtParam = formatParam(state.amount);
 
   els.startCheckoutBtn.disabled = true;
-  els.startCheckoutBtn.textContent = "Preparing secure QR…";
+  els.startCheckoutBtn.textContent = "Opening InfiniteX Pay…";
 
   try {
     const res = await fetch(`${SUPPORT_CONFIG.tipApiBase}/sessions`, {
@@ -313,15 +348,18 @@ async function startCheckoutSession() {
     setBanner(
       "waiting",
       `Waiting for ₹${amtDisplay} payment alert…`,
-      "Scan the QR or tap a UPI app below. Checking your bank alert email automatically every 3 seconds."
+      "Complete email verification in the InfiniteX Pay popup, or scan the QR below. Checking your bank alert email automatically every 3 seconds."
     );
     activateTab("tab-checkout");
     pollSessionStatus(data.paymentId);
+    if (data.checkoutUrl) {
+      openCheckoutModal(data.checkoutUrl);
+    }
   } catch {
     showStatus("Network error talking to the payment API. Try Quick QR instead.", "error");
   } finally {
     els.startCheckoutBtn.disabled = false;
-    els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via UPI (No OTP)`;
+    els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via UPI`;
   }
 }
 
@@ -530,6 +568,16 @@ function init() {
   els.startCheckoutBtn.addEventListener("click", startCheckoutSession);
   els.switchToTrackedBtn.addEventListener("click", startCheckoutSession);
   els.newPaymentBtn.addEventListener("click", resetCheckoutView);
+  els.openPopupAgainBtn.addEventListener("click", () => {
+    if (state.activeSession?.checkoutUrl) openCheckoutModal(state.activeSession.checkoutUrl);
+  });
+  els.closeCheckoutModalBtn.addEventListener("click", closeCheckoutModal);
+  els.checkoutModal.addEventListener("click", (e) => {
+    if (e.target === els.checkoutModal) closeCheckoutModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !els.checkoutModal.hidden) closeCheckoutModal();
+  });
   els.utrForm.addEventListener("submit", submitUtrClaim);
 }
 

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f6f1e8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pay-api.130-210-42-252.sslip.io; font-src 'self' data:; connect-src 'self' https://pay-api.130-210-42-252.sslip.io; base-uri 'self'; form-action 'self'; object-src 'none';"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pay-api.130-210-42-252.sslip.io; font-src 'self' data:; connect-src 'self' https://pay-api.130-210-42-252.sslip.io; frame-src https://pay.130-210-42-252.sslip.io; base-uri 'self'; form-action 'self'; object-src 'none';"
     />
     <title>Buy Kishan a Coffee — Direct UPI Support</title>
     <meta
@@ -16,7 +16,7 @@
     <meta property="og:title" content="Buy Kishan a Coffee" />
     <meta
       property="og:description"
-      content="Zero platform fees, no OTP login. Pay any amount from ₹1 via dynamic UPI QR, GPay, PhonePe, Paytm, or BHIM with automatic bank-alert detection."
+      content="Zero platform fees. Pay any amount from ₹1 via InfiniteX Pay email OTP checkout, dynamic UPI QR, or bank transfer with automatic bank-alert detection."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://kishankumar-in.github.io/support/" />
@@ -58,8 +58,8 @@
             <h1 class="ts-title">Fuel the next late-night build.</h1>
             <p class="lead">
               If Papertrail, KagazFlow, Trainify, FeeZap, or RideIt saved you time, you can
-              support Kishan with any amount directly over UPI — zero platform commission and no
-              OTP login.
+              support Kishan with any amount directly over UPI — zero platform commission with
+              email-verified checkout and live bank-alert detection.
             </p>
 
             <div class="meta-strip">
@@ -188,14 +188,15 @@
               </button>
             </div>
 
-            <!-- Panel 1: OTP-Free Live Tracked UPI Checkout -->
+            <!-- Panel 1: InfiniteX Pay Checkout (Email OTP) + Live Tracker -->
             <div class="tab-panel" id="panel-checkout" role="tabpanel" aria-labelledby="tab-checkout">
               <button type="button" class="ts-button" id="startCheckoutBtn">
-                Pay ₹99 via UPI (No OTP)
+                Pay ₹99 via UPI
               </button>
               <p class="panel-note" id="checkoutIntroNote">
-                Starts a live-tracked payment with instant QR and app buttons. We automatically
-                detect your bank credit alert in seconds — no WhatsApp OTP or signup needed.
+                Opens the secure <strong>InfiniteX Pay</strong> popup with email OTP sign-up,
+                dynamic QR, and automatic bank credit-alert confirmation. Prefer no sign-in?
+                Use the <strong>Quick QR</strong> tab.
               </p>
 
               <div class="live-checkout" id="liveCheckoutBox" hidden>
@@ -225,6 +226,9 @@
                       <a class="app-link wide" id="liveAnyUpi" href="#">Open Any UPI App (Amazon Pay, CRED, WhatsApp, Navi)</a>
                     </div>
                     <div class="qr-utils">
+                      <button type="button" class="btn btn-teal btn-sm" id="openPopupAgainBtn">
+                        Open InfiniteX Pay
+                      </button>
                       <button type="button" class="btn btn-secondary btn-sm" id="liveDownloadQrBtn">
                         Save QR PNG
                       </button>
@@ -417,7 +421,7 @@
               <h3>2. Live bank-alert matching</h3>
               <p>
                 Read-only Gmail observation detects incoming bank credit alerts within seconds
-                and matches unique amounts safely without requiring WhatsApp OTP.
+                and matches unique amounts safely alongside email OTP sign-in.
               </p>
             </div>
             <div class="how-step">
@@ -445,6 +449,24 @@
       </div>
     </footer>
 
-    <script type="module" src="./app.js?v=3"></script>
+    <div class="checkout-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle" hidden>
+      <div class="checkout-shell">
+        <div class="checkout-bar">
+          <span id="checkoutModalTitle">InfiniteX Pay · Email OTP Checkout</span>
+          <div class="checkout-bar-actions">
+            <a id="openCheckoutTabLink" href="#" target="_blank" rel="noopener noreferrer">Open in tab</a>
+            <button type="button" class="btn btn-secondary btn-sm" id="closeCheckoutModalBtn">Close</button>
+          </div>
+        </div>
+        <iframe
+          class="checkout-frame"
+          id="checkoutIframe"
+          title="InfiniteX Pay Checkout"
+          allow="clipboard-write"
+        ></iframe>
+      </div>
+    </div>
+
+    <script type="module" src="./app.js?v=4"></script>
   </body>
 </html>
