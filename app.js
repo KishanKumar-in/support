@@ -17,11 +17,27 @@ const els = {
   tabs: Array.from(document.querySelectorAll('[role="tab"]')),
   panels: Array.from(document.querySelectorAll('[role="tabpanel"]')),
   startCheckoutBtn: document.getElementById("startCheckoutBtn"),
-  sessionBox: document.getElementById("sessionBox"),
-  sessionSummary: document.getElementById("sessionSummary"),
-  openModalBtn: document.getElementById("openModalBtn"),
-  openExternalLink: document.getElementById("openExternalLink"),
+  checkoutIntroNote: document.getElementById("checkoutIntroNote"),
+  liveCheckoutBox: document.getElementById("liveCheckoutBox"),
+  liveBanner: document.getElementById("liveBanner"),
+  liveBannerTitle: document.getElementById("liveBannerTitle"),
+  liveBannerSub: document.getElementById("liveBannerSub"),
+  liveQrLayout: document.getElementById("liveQrLayout"),
+  liveQrImg: document.getElementById("liveQrImg"),
+  liveQrCaption: document.getElementById("liveQrCaption"),
+  liveGpay: document.getElementById("liveGpay"),
+  livePhonepe: document.getElementById("livePhonepe"),
+  livePaytm: document.getElementById("livePaytm"),
+  liveBhim: document.getElementById("liveBhim"),
+  liveAnyUpi: document.getElementById("liveAnyUpi"),
+  liveDownloadQrBtn: document.getElementById("liveDownloadQrBtn"),
   checkStatusLink: document.getElementById("checkStatusLink"),
+  utrForm: document.getElementById("utrForm"),
+  utrInput: document.getElementById("utrInput"),
+  utrSubmitBtn: document.getElementById("utrSubmitBtn"),
+  utrFeedback: document.getElementById("utrFeedback"),
+  sessionOrderLabel: document.getElementById("sessionOrderLabel"),
+  newPaymentBtn: document.getElementById("newPaymentBtn"),
   checkoutStatus: document.getElementById("checkoutStatus"),
   qrImg: document.getElementById("qrImg"),
   qrCaption: document.getElementById("qrCaption"),
@@ -31,16 +47,13 @@ const els = {
   linkBhim: document.getElementById("linkBhim"),
   linkAnyUpi: document.getElementById("linkAnyUpi"),
   downloadQrBtn: document.getElementById("downloadQrBtn"),
+  switchToTrackedBtn: document.getElementById("switchToTrackedBtn"),
   bankEmailLink: document.getElementById("bankEmailLink"),
   bankWaLink: document.getElementById("bankWaLink"),
   intlEmailLink: document.getElementById("intlEmailLink"),
   intlWaLink: document.getElementById("intlWaLink"),
   optionalRails: document.getElementById("configuredOptionalRails"),
-  supportersWall: document.getElementById("supportersWall"),
-  checkoutModal: document.getElementById("checkoutModal"),
-  checkoutFrame: document.getElementById("checkoutFrame"),
-  modalFallbackLink: document.getElementById("modalFallbackLink"),
-  closeModalBtn: document.getElementById("closeModalBtn")
+  supportersWall: document.getElementById("supportersWall")
 };
 
 function sanitizeHttpUrl(raw) {
@@ -68,22 +81,34 @@ function formatParam(amount) {
   return amount.toFixed(2);
 }
 
+function setBanner(kind, title, sub) {
+  els.liveBanner.className = `live-banner ${kind}`;
+  els.liveBannerTitle.textContent = title;
+  els.liveBannerSub.textContent = sub;
+}
+
+function updateAppLinks(prefix, amount) {
+  const amtParam = formatParam(amount);
+  const base = SUPPORT_CONFIG.tipApiBase;
+  const map = prefix === "live"
+    ? [els.liveGpay, els.livePhonepe, els.livePaytm, els.liveBhim, els.liveAnyUpi]
+    : [els.linkGpay, els.linkPhonepe, els.linkPaytm, els.linkBhim, els.linkAnyUpi];
+  const apps = ["gpay", "phonepe", "paytm", "bhim", "any"];
+  for (let i = 0; i < apps.length; i += 1) {
+    map[i].href = `${base}/pay-link?app=${apps[i]}&amount=${encodeURIComponent(amtParam)}`;
+  }
+}
+
 function updateDynamicLinks(immediateQr = false) {
   const amt = state.amount;
   const amtDisplay = formatDisplay(amt);
   const amtParam = formatParam(amt);
   const base = SUPPORT_CONFIG.tipApiBase;
 
-  // All UPI URIs are resolved server-side on click — no VPA is embedded in static HTML/JS
-  els.linkGpay.href = `${base}/pay-link?app=gpay&amount=${encodeURIComponent(amtParam)}`;
-  els.linkPhonepe.href = `${base}/pay-link?app=phonepe&amount=${encodeURIComponent(amtParam)}`;
-  els.linkPaytm.href = `${base}/pay-link?app=paytm&amount=${encodeURIComponent(amtParam)}`;
-  els.linkBhim.href = `${base}/pay-link?app=bhim&amount=${encodeURIComponent(amtParam)}`;
-  els.linkAnyUpi.href = `${base}/pay-link?app=any&amount=${encodeURIComponent(amtParam)}`;
-
+  updateAppLinks("preview", amt);
   els.qrCaption.textContent = `Scan ₹${amtDisplay} with any UPI app`;
   els.qrImg.alt = `Dynamic UPI QR code for ₹${amtDisplay}`;
-  els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via YouPI-PG Checkout`;
+  els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via UPI (No OTP)`;
 
   const applyQr = () => {
     els.qrImg.src = `${base}/qr?amount=${encodeURIComponent(amtParam)}`;
@@ -132,8 +157,8 @@ function hideStatus() {
   els.checkoutStatus.hidden = true;
 }
 
-function downloadQrPng() {
-  if (!els.qrImg.complete || !els.qrImg.naturalWidth) {
+function downloadQrPngFromImg(imgEl, amountValue) {
+  if (!imgEl.complete || !imgEl.naturalWidth) {
     showStatus("QR code is still loading — try again in a second.", "warn");
     return;
   }
@@ -148,7 +173,7 @@ function downloadQrPng() {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   try {
-    ctx.drawImage(els.qrImg, 0, 0, qrSize, qrSize);
+    ctx.drawImage(imgEl, 0, 0, qrSize, qrSize);
   } catch {
     showStatus("Unable to export QR image right now.", "error");
     return;
@@ -156,7 +181,7 @@ function downloadQrPng() {
   ctx.fillStyle = "#1d1714";
   ctx.font = "600 28px system-ui, sans-serif";
   ctx.textAlign = "center";
-  const amtDisplay = formatDisplay(state.amount);
+  const amtDisplay = formatDisplay(amountValue);
   ctx.fillText(`₹${amtDisplay} · Coffee for ${SUPPORT_CONFIG.shortName}`, qrSize / 2, qrSize + 40);
 
   const link = document.createElement("a");
@@ -165,24 +190,14 @@ function downloadQrPng() {
   link.click();
 }
 
-function openCheckoutModal(checkoutUrl) {
-  const safeUrl = sanitizeHttpUrl(checkoutUrl);
-  if (!safeUrl || new URL(safeUrl).origin !== new URL(SUPPORT_CONFIG.gatewayHomeUrl).origin) {
-    showStatus("Checkout URL could not be validated.", "error");
-    return;
+function activateTab(tabId) {
+  for (const tab of els.tabs) {
+    const selected = tab.id === tabId;
+    tab.setAttribute("aria-selected", selected ? "true" : "false");
+    const targetId = tab.getAttribute("aria-controls");
+    const panel = els.panels.find((p) => p.id === targetId);
+    if (panel) panel.hidden = !selected;
   }
-  els.checkoutFrame.src = safeUrl;
-  els.modalFallbackLink.href = safeUrl;
-  els.checkoutModal.hidden = false;
-  document.body.style.overflow = "hidden";
-  els.closeModalBtn.focus();
-}
-
-function closeCheckoutModal() {
-  els.checkoutModal.hidden = true;
-  els.checkoutFrame.src = "about:blank";
-  document.body.style.overflow = "";
-  els.openModalBtn.focus();
 }
 
 async function pollSessionStatus(paymentId) {
@@ -191,23 +206,61 @@ async function pollSessionStatus(paymentId) {
     const res = await fetch(`${SUPPORT_CONFIG.tipApiBase}/sessions/${encodeURIComponent(paymentId)}`, {
       cache: "no-store"
     });
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data.status === "RECONCILED" && data.settlementState === "RECONCILED") {
-      showStatus(`Thank you! Order ${data.orderId} is verified against the bank statement.`, "ok");
-      loadSupporters();
-      return;
-    }
-    if (data.status === "OBSERVED_SUCCESS") {
-      showStatus(`Credit alert detected (UTR ending ${data.utrLast4 || "••••"}). Waiting for bank statement reconciliation.`, "warn");
-    } else if (data.status === "MANUAL_REVIEW") {
-      showStatus(`UTR submitted (ending ${data.utrLast4 || "••••"}). Held for manual bank verification.`, "warn");
-    } else if (["FAILED", "EXPIRED", "CANCELLED"].includes(data.status)) {
-      showStatus(`This session ended (${data.status.toLowerCase()}). You can safely start a fresh checkout anytime.`, "error");
-      return;
+    if (res.ok) {
+      const data = await res.json();
+      const amtLabel = formatDisplay(Number(data.amount));
+      if (data.status === "RECONCILED" && data.settlementState === "RECONCILED") {
+        setBanner(
+          "detected",
+          `Thank you! Payment verified — ₹${amtLabel}`,
+          `Order ${data.orderId}${data.utrLast4 ? ` · Ref ending ••••${data.utrLast4}` : ""}. Confirmed against the bank statement.`
+        );
+        els.liveQrLayout.hidden = true;
+        els.utrForm.hidden = true;
+        loadSupporters();
+        return;
+      }
+      if (data.status === "OBSERVED_SUCCESS") {
+        setBanner(
+          "detected",
+          `Payment received — ₹${amtLabel}!`,
+          `Bank credit alert matched automatically${data.utrLast4 ? ` (Ref ending ••••${data.utrLast4})` : ""}. Final confirmation completes on bank statement check.`
+        );
+        els.liveQrLayout.hidden = true;
+        els.utrForm.hidden = true;
+        loadSupporters();
+        return;
+      }
+      if (data.status === "MANUAL_REVIEW") {
+        setBanner(
+          "review",
+          `Reference recorded — ₹${amtLabel}`,
+          `UTR ending ••••${data.utrLast4 || "••••"} submitted. Still watching for the automatic bank email alert too.`
+        );
+      } else if (["FAILED", "EXPIRED", "CANCELLED"].includes(data.status)) {
+        setBanner(
+          "ended",
+          `Session ended (${data.status.toLowerCase()})`,
+          "You can safely start a fresh payment above."
+        );
+        return;
+      }
     }
   } catch {}
-  state.pollTimer = setTimeout(() => pollSessionStatus(paymentId), 8000);
+  state.pollTimer = setTimeout(() => pollSessionStatus(paymentId), 3000);
+}
+
+function resetCheckoutView() {
+  if (state.pollTimer) clearTimeout(state.pollTimer);
+  state.activeSession = null;
+  els.liveCheckoutBox.hidden = true;
+  els.liveQrLayout.hidden = false;
+  els.utrForm.hidden = false;
+  els.utrInput.value = "";
+  els.utrFeedback.textContent = "";
+  els.startCheckoutBtn.hidden = false;
+  els.checkoutIntroNote.hidden = false;
+  hideStatus();
 }
 
 async function startCheckoutSession() {
@@ -219,15 +272,17 @@ async function startCheckoutSession() {
   }
   setAmount(validAmt, null, true);
   const amtDisplay = formatDisplay(state.amount);
+  const amtParam = formatParam(state.amount);
+
   els.startCheckoutBtn.disabled = true;
-  els.startCheckoutBtn.textContent = "Creating checkout session…";
+  els.startCheckoutBtn.textContent = "Preparing secure QR…";
 
   try {
     const res = await fetch(`${SUPPORT_CONFIG.tipApiBase}/sessions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        amount: formatParam(state.amount),
+        amount: amtParam,
         coffees: state.cups,
         supporterName: els.supporterName.value.trim(),
         message: els.supporterNote.value.trim(),
@@ -236,30 +291,69 @@ async function startCheckoutSession() {
       })
     });
     const data = await res.json();
-    if (!res.ok || !data.checkoutUrl || !data.paymentId) {
-      showStatus(data.error || "Could not create payment session right now. Try the Apps & QR tab instead.", "error");
+    if (!res.ok || !data.paymentId) {
+      showStatus(data.error || "Could not create payment session right now. Try Quick QR instead.", "error");
       return;
     }
 
-    const safeCheckout = sanitizeHttpUrl(data.checkoutUrl);
-    if (!safeCheckout) {
-      showStatus("Received invalid checkout URL from gateway.", "error");
-      return;
-    }
-
-    state.activeSession = data;
-    els.sessionSummary.textContent = `Session ready for ₹${amtDisplay} · Order ${data.orderId}`;
-    els.openExternalLink.href = safeCheckout;
+    state.activeSession = { ...data, amountNum: state.amount };
+    els.startCheckoutBtn.hidden = true;
+    els.checkoutIntroNote.hidden = true;
+    els.liveCheckoutBox.hidden = false;
+    els.liveQrLayout.hidden = false;
+    els.utrForm.hidden = false;
+    els.utrFeedback.textContent = "";
+    els.liveQrImg.src = `${SUPPORT_CONFIG.tipApiBase}/qr?amount=${encodeURIComponent(amtParam)}`;
+    els.liveQrImg.alt = `Dynamic UPI QR code for ₹${amtDisplay}`;
+    els.liveQrCaption.textContent = `Scan ₹${amtDisplay} with any UPI app`;
+    updateAppLinks("live", state.amount);
     els.checkStatusLink.href = `./order-success.html?payment_id=${encodeURIComponent(data.paymentId)}`;
-    els.sessionBox.hidden = false;
+    els.sessionOrderLabel.textContent = `Order ${data.orderId.slice(0, 16)}…`;
 
-    openCheckoutModal(safeCheckout);
+    setBanner(
+      "waiting",
+      `Waiting for ₹${amtDisplay} payment alert…`,
+      "Scan the QR or tap a UPI app below. Checking your bank alert email automatically every 3 seconds."
+    );
+    activateTab("tab-checkout");
     pollSessionStatus(data.paymentId);
   } catch {
-    showStatus("Network error talking to the payment API. You can still pay directly in the Apps & QR tab.", "error");
+    showStatus("Network error talking to the payment API. Try Quick QR instead.", "error");
   } finally {
     els.startCheckoutBtn.disabled = false;
-    els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via YouPI-PG Checkout`;
+    els.startCheckoutBtn.textContent = `Pay ₹${amtDisplay} via UPI (No OTP)`;
+  }
+}
+
+async function submitUtrClaim(e) {
+  e.preventDefault();
+  if (!state.activeSession?.paymentId) return;
+  const utr = els.utrInput.value.trim();
+  if (!/^[A-Za-z0-9-]{6,35}$/.test(utr)) {
+    els.utrFeedback.textContent = "Enter a valid UPI reference / UTR (6–35 letters or digits).";
+    return;
+  }
+  els.utrSubmitBtn.disabled = true;
+  els.utrFeedback.textContent = "Saving reference…";
+  try {
+    const res = await fetch(`${SUPPORT_CONFIG.tipApiBase}/sessions/${encodeURIComponent(state.activeSession.paymentId)}/utr`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ utr })
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      els.utrFeedback.textContent = d.error || "Could not save UTR reference.";
+      return;
+    }
+    els.utrFeedback.textContent = `Saved! UTR ending ••••${d.utrLast4} recorded for verification.`;
+    els.utrInput.value = "";
+    pollSessionStatus(state.activeSession.paymentId);
+    loadSupporters();
+  } catch {
+    els.utrFeedback.textContent = "Network error while saving UTR.";
+  } finally {
+    els.utrSubmitBtn.disabled = false;
   }
 }
 
@@ -345,7 +439,7 @@ async function loadSupporters() {
 
       const left = document.createElement("div");
       const name = document.createElement("strong");
-      name.textContent = `${s.displayName || "Supporter"} bought ${s.coffees} ${Number(s.coffees) === 1 ? "coffee" : "coffees"}`;
+      name.textContent = `${s.displayName || "Supporter"} supported with ₹${s.amount}`;
       left.appendChild(name);
       if (s.message) {
         const msg = document.createElement("p");
@@ -355,12 +449,12 @@ async function loadSupporters() {
 
       const right = document.createElement("div");
       right.className = "wall-meta";
-      const amt = document.createElement("div");
-      amt.textContent = `₹${s.amount}`;
+      const cups = document.createElement("div");
+      cups.textContent = `${s.coffees} ${Number(s.coffees) === 1 ? "cup" : "cups"}`;
       const stateBadge = document.createElement("span");
       stateBadge.className = `wall-state ${s.verified ? "verified" : "pending"}`;
-      stateBadge.textContent = s.verified ? "Verified" : "Pending bank check";
-      right.append(amt, stateBadge);
+      stateBadge.textContent = s.statusLabel || (s.verified ? "Verified" : "Pending bank check");
+      right.append(cups, stateBadge);
 
       card.append(left, right);
       frag.appendChild(card);
@@ -376,15 +470,7 @@ async function loadSupporters() {
 
 function wireTabs() {
   for (const tab of els.tabs) {
-    tab.addEventListener("click", () => {
-      const targetId = tab.getAttribute("aria-controls");
-      for (const t of els.tabs) {
-        t.setAttribute("aria-selected", t === tab ? "true" : "false");
-      }
-      for (const panel of els.panels) {
-        panel.hidden = panel.id !== targetId;
-      }
-    });
+    tab.addEventListener("click", () => activateTab(tab.id));
   }
 }
 
@@ -420,12 +506,13 @@ function init() {
 
   for (const btn of els.presets) {
     btn.addEventListener("click", () => {
-      hideStatus();
+      if (state.activeSession) resetCheckoutView();
       setAmount(Number(btn.dataset.amount), Number(btn.dataset.cups), true);
     });
   }
 
   els.amountInput.addEventListener("input", () => {
+    if (state.activeSession) resetCheckoutView();
     const valid = parseValidAmount(els.amountInput.value);
     if (valid !== null) {
       hideStatus();
@@ -438,18 +525,12 @@ function init() {
     }
   });
 
-  els.downloadQrBtn.addEventListener("click", downloadQrPng);
+  els.downloadQrBtn.addEventListener("click", () => downloadQrPngFromImg(els.qrImg, state.amount));
+  els.liveDownloadQrBtn.addEventListener("click", () => downloadQrPngFromImg(els.liveQrImg, state.activeSession?.amountNum || state.amount));
   els.startCheckoutBtn.addEventListener("click", startCheckoutSession);
-  els.openModalBtn.addEventListener("click", () => {
-    if (state.activeSession?.checkoutUrl) openCheckoutModal(state.activeSession.checkoutUrl);
-  });
-  els.closeModalBtn.addEventListener("click", closeCheckoutModal);
-  els.checkoutModal.addEventListener("click", (e) => {
-    if (e.target === els.checkoutModal) closeCheckoutModal();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !els.checkoutModal.hidden) closeCheckoutModal();
-  });
+  els.switchToTrackedBtn.addEventListener("click", startCheckoutSession);
+  els.newPaymentBtn.addEventListener("click", resetCheckoutView);
+  els.utrForm.addEventListener("submit", submitUtrClaim);
 }
 
 init();

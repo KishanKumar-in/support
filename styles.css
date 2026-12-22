@@ -517,7 +517,94 @@ textarea {
   color: var(--ink-faint);
 }
 
-/* Session Result Box */
+/* Session & Inline Live Checkout */
+.live-checkout {
+  margin-top: 14px;
+  display: grid;
+  gap: 14px;
+}
+.live-checkout[hidden] {
+  display: none;
+}
+
+.live-banner {
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line-strong);
+  background: var(--paper);
+  display: grid;
+  gap: 3px;
+}
+.live-banner strong {
+  font-size: 0.98rem;
+}
+.live-banner span {
+  font-size: 0.87rem;
+  color: var(--ink-soft);
+}
+.live-banner.waiting {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+.live-banner.detected {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.live-banner.detected strong {
+  color: var(--ok);
+}
+.live-banner.review {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+.live-banner.review strong {
+  color: var(--warn);
+}
+.live-banner.ended {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.live-banner.ended strong {
+  color: var(--bad);
+}
+
+.utr-form {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+.utr-form label {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.utr-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.session-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-faint);
+}
+.link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--terracotta);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .session-box {
   margin-top: 14px;
   padding: 14px;

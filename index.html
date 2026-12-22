@@ -6,24 +6,24 @@
     <meta name="theme-color" content="#f6f1e8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pay-api.130-210-42-252.sslip.io; font-src 'self' data:; connect-src 'self' https://pay-api.130-210-42-252.sslip.io; frame-src https://pay.130-210-42-252.sslip.io; base-uri 'self'; form-action 'self'; object-src 'none';"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://pay-api.130-210-42-252.sslip.io; font-src 'self' data:; connect-src 'self' https://pay-api.130-210-42-252.sslip.io; base-uri 'self'; form-action 'self'; object-src 'none';"
     />
     <title>Buy Kishan a Coffee — Direct UPI Support</title>
     <meta
       name="description"
-      content="Support Kishan Kumar's independent web, mobile, and AI tools directly via UPI QR, GPay, PhonePe, Paytm, BHIM, Amazon Pay, YouPI-PG checkout, or manual reference verification."
+      content="Support Kishan Kumar's independent web, mobile, and AI tools directly with any amount from ₹1 via UPI QR, GPay, PhonePe, Paytm, BHIM, Amazon Pay, or manual UTR verification."
     />
     <meta property="og:title" content="Buy Kishan a Coffee" />
     <meta
       property="og:description"
-      content="Zero platform fees. Pay any amount via dynamic UPI QR, GPay, PhonePe, Paytm, BHIM, and YouPI-PG checkout supporting Kishan Kumar's shipped apps."
+      content="Zero platform fees, no OTP login. Pay any amount from ₹1 via dynamic UPI QR, GPay, PhonePe, Paytm, or BHIM with automatic bank-alert detection."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://kishankumar-in.github.io/support/" />
     <link rel="canonical" href="https://kishankumar-in.github.io/support/" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="./vendor/font.css" />
-    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./styles.css?v=2" />
   </head>
   <body>
     <a class="skip-link" href="#support-card">Skip to support box</a>
@@ -58,7 +58,8 @@
             <h1 class="ts-title">Fuel the next late-night build.</h1>
             <p class="lead">
               If Papertrail, KagazFlow, Trainify, FeeZap, or RideIt saved you time, you can
-              support Kishan with any amount directly over UPI — zero platform commission.
+              support Kishan with any amount directly over UPI — zero platform commission and no
+              OTP login.
             </p>
 
             <div class="meta-strip">
@@ -81,7 +82,8 @@
             </div>
             <p class="panel-note">
               For privacy, the payee UPI ID isn&rsquo;t displayed on this page. Pick any amount
-              on the right to launch a secure checkout session or scan a dynamic QR code.
+              on the right to start a live-tracked payment with instant QR and automatic bank
+              credit-alert confirmation.
             </p>
           </div>
 
@@ -149,7 +151,7 @@
               </div>
               <label class="checkbox-row">
                 <input type="checkbox" id="publicWallCheck" checked />
-                <span>Show my note on the supporter wall once confirmed</span>
+                <span>Show my note on the supporter wall once detected</span>
               </label>
             </div>
 
@@ -162,7 +164,7 @@
                 aria-selected="true"
                 aria-controls="panel-checkout"
               >
-                UPI Checkout
+                Instant UPI
               </button>
               <button
                 type="button"
@@ -172,7 +174,7 @@
                 aria-selected="false"
                 aria-controls="panel-qr"
               >
-                Apps &amp; QR
+                Quick QR
               </button>
               <button
                 type="button"
@@ -186,35 +188,82 @@
               </button>
             </div>
 
-            <!-- Panel 1: YouPI-PG Server-Side Checkout + UTR Tracking -->
+            <!-- Panel 1: OTP-Free Live Tracked UPI Checkout -->
             <div class="tab-panel" id="panel-checkout" role="tabpanel" aria-labelledby="tab-checkout">
               <button type="button" class="ts-button" id="startCheckoutBtn">
-                Pay ₹99 via YouPI-PG Checkout
+                Pay ₹99 via UPI (No OTP)
               </button>
-              <p class="panel-note">
-                Creates a tracked payment session on our self-hosted YouPI-PG gateway. Pay any
-                amount from ₹1 using GPay, PhonePe, Paytm, BHIM, Amazon Pay, CRED, WhatsApp Pay,
-                Navi, or RuPay Credit on UPI and submit your 12-digit UTR reference.
+              <p class="panel-note" id="checkoutIntroNote">
+                Starts a live-tracked payment with instant QR and app buttons. We automatically
+                detect your bank credit alert in seconds — no WhatsApp OTP or signup needed.
               </p>
 
-              <div class="session-box" id="sessionBox" hidden>
-                <p id="sessionSummary"></p>
-                <div class="session-actions">
-                  <button type="button" class="btn btn-teal btn-sm" id="openModalBtn">
-                    Open checkout here
-                  </button>
-                  <a class="btn btn-secondary btn-sm" id="openExternalLink" target="_blank" rel="noopener noreferrer">
-                    Open in new tab
-                  </a>
-                  <a class="btn btn-secondary btn-sm" id="checkStatusLink">
-                    Track status
-                  </a>
+              <div class="live-checkout" id="liveCheckoutBox" hidden>
+                <div class="live-banner waiting" id="liveBanner" role="status" aria-live="polite">
+                  <strong id="liveBannerTitle">Waiting for payment alert…</strong>
+                  <span id="liveBannerSub">Scan the QR or tap a UPI app below. Checking automatically every 3 seconds.</span>
+                </div>
+
+                <div class="qr-layout" id="liveQrLayout">
+                  <div class="qr-frame">
+                    <img
+                      class="qr-svg-host"
+                      id="liveQrImg"
+                      alt="Dynamic UPI QR code for tracked payment"
+                      crossorigin="anonymous"
+                      width="160"
+                      height="160"
+                    />
+                    <span class="qr-caption" id="liveQrCaption">Scan ₹99 with any UPI app</span>
+                  </div>
+                  <div>
+                    <div class="app-links">
+                      <a class="app-link" id="liveGpay" href="#">Google Pay</a>
+                      <a class="app-link" id="livePhonepe" href="#">PhonePe</a>
+                      <a class="app-link" id="livePaytm" href="#">Paytm</a>
+                      <a class="app-link" id="liveBhim" href="#">BHIM</a>
+                      <a class="app-link wide" id="liveAnyUpi" href="#">Open Any UPI App (Amazon Pay, CRED, WhatsApp, Navi)</a>
+                    </div>
+                    <div class="qr-utils">
+                      <button type="button" class="btn btn-secondary btn-sm" id="liveDownloadQrBtn">
+                        Download QR PNG
+                      </button>
+                      <a class="btn btn-secondary btn-sm" id="checkStatusLink">
+                        Status link
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <form class="utr-form" id="utrForm">
+                  <label for="utrInput">Already paid and email delayed? Enter your 12-digit UTR (optional)</label>
+                  <div class="utr-row">
+                    <input
+                      id="utrInput"
+                      class="input"
+                      type="text"
+                      maxlength="35"
+                      inputmode="text"
+                      placeholder="e.g. 672212348830"
+                      autocomplete="off"
+                    />
+                    <button type="submit" class="btn btn-teal btn-sm" id="utrSubmitBtn">
+                      Submit UTR
+                    </button>
+                  </div>
+                  <p class="panel-note" id="utrFeedback" aria-live="polite"></p>
+                </form>
+
+                <div class="session-footer">
+                  <span id="sessionOrderLabel"></span>
+                  <button type="button" class="link-btn" id="newPaymentBtn">Start another payment</button>
                 </div>
               </div>
+
               <div class="status-msg" id="checkoutStatus" hidden role="status" aria-live="polite"></div>
             </div>
 
-            <!-- Panel 2: Direct UPI Apps & Live Server-Rendered Dynamic QR -->
+            <!-- Panel 2: Direct Quick QR Preview -->
             <div class="tab-panel" id="panel-qr" role="tabpanel" aria-labelledby="tab-qr" hidden>
               <div class="qr-layout">
                 <div class="qr-frame">
@@ -244,21 +293,25 @@
                 </div>
               </div>
               <p class="panel-note">
-                QR codes and app launch links are generated on demand by the server for the exact
-                amount you enter. Use <strong>UPI Checkout</strong> if you want a tracked receipt
-                and supporter-wall note.
+                Want live confirmation and your note on the supporter wall? Click below before
+                paying so we track your payment automatically.
               </p>
+              <div class="qr-utils">
+                <button type="button" class="btn btn-teal btn-sm" id="switchToTrackedBtn">
+                  Track my payment automatically
+                </button>
+              </div>
             </div>
 
-            <!-- Panel 3: Bank Transfer / Cards / NetBanking / International / Crypto -->
+            <!-- Panel 3: Bank Transfer / Cards / NetBanking / International -->
             <div class="tab-panel" id="panel-more" role="tabpanel" aria-labelledby="tab-more" hidden>
               <div class="rail-list" id="moreRailsList">
                 <div class="rail-item">
                   <h3>RuPay Credit Card on UPI &amp; UPI Lite</h3>
                   <p>
                     Link your RuPay Credit Card inside GPay, PhonePe, Paytm, or BHIM and pay using
-                    the <strong>Apps &amp; QR</strong> or <strong>UPI Checkout</strong> tab (if
-                    supported for the payee account).
+                    <strong>Instant UPI</strong> or <strong>Quick QR</strong> (if supported for
+                    the payee account).
                   </p>
                 </div>
                 <div class="rail-item">
@@ -327,8 +380,8 @@
         <div class="wrap">
           <h2>Recent supporters</h2>
           <p class="band-lead">
-            Opt-in notes appear after a payment reference is submitted or detected. Entries are
-            labeled clearly until reconciled against the bank statement.
+            Opt-in notes appear automatically as soon as a credit alert is detected or a UTR is
+            submitted. Entries remain labeled until reconciled against the bank statement.
           </p>
           <div class="wall-list" id="supportersWall">
             <div class="empty-wall">Loading supporter notes&hellip;</div>
@@ -347,22 +400,22 @@
             <div class="how-step">
               <h3>1. Server-side sessions</h3>
               <p>
-                Clicking checkout asks a dedicated bridge API to create a session using rotated
-                credentials that never leave the server.
+                Clicking Pay creates a tracked session through a dedicated API bridge using
+                rotated credentials that never leave the server.
               </p>
             </div>
             <div class="how-step">
-              <h3>2. Signed webhook checks</h3>
+              <h3>2. Live bank-alert matching</h3>
               <p>
-                Gateway updates are authenticated with raw-body HMAC-SHA256 signatures and
-                deduplicated persistently by delivery ID.
+                Read-only Gmail observation detects incoming bank credit alerts within seconds
+                and matches unique amounts safely without requiring WhatsApp OTP.
               </p>
             </div>
             <div class="how-step">
               <h3>3. Bank-backed confirmation</h3>
               <p>
-                Read-only credit-alert email observation and UTR claims flag a tip quickly, while
-                final confirmation waits for bank statement reconciliation.
+                Credit alerts and optional UTR claims show immediately as detected, while final
+                verified status waits for bank statement reconciliation.
               </p>
             </div>
           </div>
@@ -383,25 +436,6 @@
       </div>
     </footer>
 
-    <!-- Accessible In-Page YouPI-PG Checkout Modal -->
-    <div class="checkout-modal" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle" hidden>
-      <div class="checkout-shell">
-        <div class="checkout-bar">
-          <span id="checkoutModalTitle">Secure YouPI-PG Checkout</span>
-          <div class="checkout-bar-actions">
-            <a id="modalFallbackLink" target="_blank" rel="noopener noreferrer">Open in tab</a>
-            <button type="button" class="btn btn-secondary btn-sm" id="closeModalBtn">Close</button>
-          </div>
-        </div>
-        <iframe
-          id="checkoutFrame"
-          class="checkout-frame"
-          title="YouPI-PG UPI Checkout"
-          referrerpolicy="strict-origin-when-cross-origin"
-        ></iframe>
-      </div>
-    </div>
-
-    <script type="module" src="./app.js?v=2"></script>
+    <script type="module" src="./app.js?v=3"></script>
   </body>
 </html>

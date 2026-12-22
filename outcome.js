@@ -46,10 +46,10 @@ async function hydrateSuccess() {
       statusBadge.textContent = "Settlement status: RECONCILED";
       statusBadge.className = "status-msg ok";
     } else if (d.status === "OBSERVED_SUCCESS") {
-      statusHeading.textContent = "Payment received — pending verification";
-      statusLead.textContent = "We detected a matching bank alert and are keeping this marked pending until Kotak statement reconciliation completes.";
-      statusBadge.textContent = "Settlement status: NOT_RECONCILED (bank check pending)";
-      statusBadge.className = "status-msg warn";
+      statusHeading.textContent = "Payment received — thank you!";
+      statusLead.textContent = "A matching bank credit alert was detected automatically. Final verified status updates once reconciled against the bank statement.";
+      statusBadge.textContent = "Alert detected (bank statement check pending)";
+      statusBadge.className = "status-msg ok";
     } else if (d.status === "MANUAL_REVIEW") {
       statusHeading.textContent = "UTR submitted — pending bank review";
       statusLead.textContent = "Your transaction reference is recorded. Kishan will verify it directly in Kotak bank records.";
